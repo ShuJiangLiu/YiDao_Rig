@@ -2,40 +2,37 @@
 
 YiDao Rig 是一个面向 Maya 2022-2026、Python 3 和 PySide2/PySide6 的 Rig 工具模块。
 
-## 正式目录结构
+## 当前工程架构
 
 ```text
 YiDao_Rig/
 ├── README.md
-├── installer/
-│   └── install_yidao_rig.py       # 拖拽安装入口
-├── module/
-│   └── YiDao_Rig.mod              # 模块模板
-└── 1.0/
+├── installer/                     # Maya 拖拽安装器
+├── module/                        # Maya Module 模板
+└── 1.0/                           # 可发布的版本根目录
     ├── data/
-    │   ├── controller_shapes.json
-    │   └── controller_icons/
+    │   ├── utilities/             # 工具资源和用户自定义控制器形状
+    │   └── autorig/               # 自动绑定模板、预设和数据 schema
     ├── plug-ins/
-    │   └── YiDao_Rig_plugin.py
-    └── scripts/
-        └── yidao_rig/
-            ├── __init__.py
-            ├── launcher.py
-            ├── userSetup.py
-            ├── core/
-            │   ├── __init__.py
-            │   ├── controller_ops.py
-            │   ├── icon_renderer.py
-            │   ├── joint_mirror_ops.py
-            │   └── shape_data.py
-            ├── ui/
-            │   ├── __init__.py
-            │   ├── controller_window.py
-            │   └── mirror_joints_window.py
-            └── tools/
-                ├── __init__.py
-                ├── controller_tool.py
-                └── mirror_joints_tool.py
+    │   └── YiDao_Rig_plugin.py    # Maya 菜单入口
+    └── scripts/yidao_rig/
+        ├── framework/             # 共享兼容层和 UI 基础服务
+        ├── utilities/             # 当前独立的艺术家工具
+        │   ├── controller/        # 控制器创建、编辑与镜像
+        │   ├── joints/            # 骨骼镜像与匹配
+        │   ├── skin/              # 权重和 Bind Pose 工具
+        │   ├── attributes/        # 属性清理与连接
+        │   └── naming/            # 批量命名工具
+        ├── autorig/               # 未来的组件化自动绑定系统
+        │   ├── guide/
+        │   ├── components/
+        │   ├── build/
+        │   ├── templates/
+        │   ├── validators/
+        │   ├── custom_steps/
+        │   └── ui/
+        ├── launcher.py            # 完整包重载
+        └── userSetup.py           # 可选 Maya 启动钩子
 ```
 
 ## 支持版本

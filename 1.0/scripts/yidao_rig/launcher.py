@@ -13,14 +13,12 @@ def _module_reload_order(name):
     """Reload dependencies before consumers, while keeping package last."""
     if name == _PACKAGE_PREFIX:
         return (50, 0, name)
-    if name.startswith(_PACKAGE_PREFIX + '.compat'):
+    if name.startswith(_PACKAGE_PREFIX + '.framework'):
         return (0, -name.count('.'), name)
-    if name.startswith(_PACKAGE_PREFIX + '.core'):
+    if name.startswith(_PACKAGE_PREFIX + '.utilities'):
         return (10, -name.count('.'), name)
-    if name.startswith(_PACKAGE_PREFIX + '.ui'):
+    if name.startswith(_PACKAGE_PREFIX + '.autorig'):
         return (20, -name.count('.'), name)
-    if name.startswith(_PACKAGE_PREFIX + '.tools'):
-        return (30, -name.count('.'), name)
     return (40, -name.count('.'), name)
 
 
@@ -70,12 +68,12 @@ def reload_all_tools():
 
 
 def show_controller_tool():
-    from .tools import controller_tool
+    from .utilities.controller import controller_tool
     return controller_tool.show()
 
 
 def show_mirror_joints():
-    from .tools import mirror_joints_tool
+    from .utilities.joints import mirror_joints_tool
     return mirror_joints_tool.run()
 
 
