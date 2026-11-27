@@ -85,6 +85,32 @@ def _set_color(shape_nodes, index):
             cmds.setAttr(shape + '.overrideColor', max(0, min(31, int(index))))
 
 
+def set_controller_color(targets=None, index=0):
+    """Apply one Maya indexed color to every selected controller.
+
+    ``_set_color`` operates on shape nodes, while this public helper accepts
+    controller transforms so the UI and scripts can apply a color to a
+    multi-selection consistently.
+    """
+    if targets is None:
+        targets = cmds.ls(selection=True, type='transform') or []
+    if not targets:
+        raise RuntimeError('请先选择至少一个控制器。')
+
+    changed = 0
+    for target in targets:
+        shapes = [shape for shape in _shape_nodes(target)
+                  if cmds.nodeType(shape) == 'nurbsCurve']
+        if not shapes:
+            continue
+        _set_color(shapes, index)
+        changed += 1
+
+    if not changed:
+        raise RuntimeError('所选对象不包含可替换颜色的 nurbsCurve 控制器。')
+    return changed
+
+
 def _set_icon_preview_style(node):
     """Force preview curves to use thick white lines."""
     for shape in _shape_nodes(node):

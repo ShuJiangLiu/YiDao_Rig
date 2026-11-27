@@ -22,8 +22,8 @@ from .icon_renderer import _make_shape_icon, _save_shape_icon
 from .controller_ops import (
     add_custom_shape, capture_icon, create_controller, flip_shape,
     mirror_shape, replace_shape, replace_shape_from_reference,
-    scale_controller_shapes, undo_chunk,
-    _set_color, _shape_nodes, mirror_shape_to_counterpart,
+    scale_controller_shapes, set_controller_color, undo_chunk,
+    mirror_shape_to_counterpart,
 )
 
 if QtWidgets:
@@ -70,7 +70,7 @@ if QtWidgets:
             self.name_edit.setPlaceholderText('输入控制器名称')
             form.addRow('控制器名称', self.name_edit)
             root.addLayout(form)
-            color_group = QtWidgets.QGroupBox('颜色（双击替换控制器颜色）')
+            color_group = QtWidgets.QGroupBox('颜色（双击批量替换所选控制器颜色）')
             color_grid = QtWidgets.QGridLayout(color_group)
             color_grid.setContentsMargins(8, 6, 8, 6)
             color_grid.setHorizontalSpacing(2)
@@ -206,7 +206,10 @@ if QtWidgets:
             self.selected_color_index = int(button.property('colorIndex'))
             self._update_color_button_state()
             selected = cmds.ls(selection=True, type='transform') or []
-            self._run(lambda: _set_color(_shape_nodes(selected[0]), self.selected_color_index), '替换控制器颜色')
+            color_index = self.selected_color_index
+            self._run(
+                lambda: set_controller_color(selected, color_index),
+                '批量替换所选控制器颜色')
             # 自定义形状图标同步使用当前颜色，避免场景控制器与图标不一致。
             key = self._selected_shape()
             if key in self.custom and selected:
@@ -215,7 +218,9 @@ if QtWidgets:
                         key, os.path.join(ICONS_DIR, _safe_name(key) + '.png'))
                     data = load_custom_shapes(); data[key]['icon'] = path; save_custom_shapes(data)
                     self.custom = data; self._refresh_shapes()
-                    self.status.setText('控制器颜色和图标已同步：Index %d' % self.selected_color_index)
+                    self.status.setText(
+                        '已批量替换 %d 个控制器颜色，图标已同步：Index %d'
+                        % (len(selected), self.selected_color_index))
                 except Exception as exc:
                     self._set_status('颜色已替换，但图标更新失败：' + str(exc), error=True); cmds.warning(str(exc))
             event.accept()
