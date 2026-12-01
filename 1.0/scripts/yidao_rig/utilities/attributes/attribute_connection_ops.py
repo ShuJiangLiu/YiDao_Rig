@@ -21,6 +21,29 @@ _CONSTRAINT_TYPES = ('parentConstraint', 'pointConstraint',
                      'orientConstraint', 'scaleConstraint')
 
 
+def _channel_box_attrs(node):
+    """Return attributes that can be displayed in Maya's Channel Box."""
+    result = []
+    for flags in ({'keyable': True}, {'channelBox': True}):
+        try:
+            attrs = cmds.listAttr(node, **flags) or []
+        except Exception:
+            attrs = []
+        for attr in attrs:
+            if attr not in result:
+                result.append(attr)
+    return result
+
+
+def _candidate_attrs(node):
+    """Build the attributes that should be checked for incoming connections."""
+    result = list(_TRANSFORM_PLUGS)
+    for attr in _channel_box_attrs(node):
+        if attr not in result:
+            result.append(attr)
+    return result
+
+
 def _matrix(node):
     return tuple(float(value) for value in
                  (cmds.xform(node, query=True, worldSpace=True, matrix=True) or []))
@@ -158,7 +181,12 @@ def _rebuild_constraint(data, driven):
 
 
 def scan_connections(targets=None):
-    """Return incoming transform connections grouped by selected node."""
+    """Return incoming connections grouped by selected node.
+
+    Transform plugs are always checked. In addition, keyable/Channel Box
+    attributes are discovered from each node. Only plugs that actually have
+    an incoming connection are returned.
+    """
     if not cmds:
         raise RuntimeError('该工具必须在 Maya 中运行。')
     result = {}
@@ -169,8 +197,10 @@ def scan_connections(targets=None):
         # Query each destination plug independently. This is more reliable
         # than parsing listConnections(connections=True) for constraints,
         # because parentConstraint commonly drives the individual XYZ plugs.
-        for attr in _TRANSFORM_PLUGS:
+        for attr in _candidate_attrs(node):
             destination = node + '.' + attr
+            if not cmds.objExists(destination):
+                continue
             sources = cmds.listConnections(
                 destination, source=True, destination=False, plugs=True) or []
             for source in sources:
@@ -181,7 +211,10 @@ def scan_connections(targets=None):
 
 
 def disconnect_selected(targets=None):
-    """Record all incoming transform connections and disconnect them.
+    """Record incoming connections and disconnect them.
+
+    In addition to transform attributes, this includes connected attributes
+    visible in the Channel Box.
 
     Only the destination connections are changed. Constraint nodes and their
     Maintain Offset data are deliberately left intact.
@@ -191,7 +224,7 @@ def disconnect_selected(targets=None):
     selected = _selected(targets)
     scanned = scan_connections(selected)
     if not scanned:
-        raise RuntimeError('所选对象的 Translate / Rotate / Scale 没有输入连接。')
+        raise RuntimeError('所选对象没有找到可断开的输入连接。')
     state = {}
     constraint_nodes = {}
     for node, connections in scanned.items():

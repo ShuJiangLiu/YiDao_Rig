@@ -100,6 +100,43 @@ def search_replace(search, replace, hierarchy=False, targets=None):
     return _rename_with_temporary_names(changed, final_names)
 
 
+def add_prefix_suffix(prefix='', suffix='', hierarchy=False, targets=None):
+    """Add a prefix and/or suffix to selected local names.
+
+    Namespace prefixes are preserved, so ``char:arm_L`` becomes
+    ``char:ctrl_arm_L`` when ``prefix='ctrl_'``.
+    """
+    if not cmds:
+        raise RuntimeError('该工具必须在 Maya 中运行。')
+    prefix = str(prefix)
+    suffix = str(suffix)
+    if not prefix and not suffix:
+        raise RuntimeError('前缀和后缀不能同时为空。')
+    targets = targets or _selected_transforms()
+    nodes = list(targets)
+    if hierarchy:
+        for node in targets:
+            nodes.extend(_descendants(node))
+    nodes = list(dict.fromkeys(nodes))
+    final_names = {}
+    for node in nodes:
+        final_names[node] = (
+            _namespace(node) + prefix + _local_name(node) + suffix)
+    return _rename_with_temporary_names(nodes, final_names)
+
+
+def add_prefix(prefix, hierarchy=False, targets=None):
+    """Add a prefix to selected local names."""
+    return add_prefix_suffix(prefix=prefix, hierarchy=hierarchy,
+                             targets=targets)
+
+
+def add_suffix(suffix, hierarchy=False, targets=None):
+    """Add a suffix to selected local names."""
+    return add_prefix_suffix(suffix=suffix, hierarchy=hierarchy,
+                             targets=targets)
+
+
 def _default_chain_base(root):
     local = _local_name(root)
     if len(local) > 3 and local[-3] in ('_', '-') and local[-2:].isdigit():

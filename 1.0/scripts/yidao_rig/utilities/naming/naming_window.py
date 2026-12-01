@@ -8,8 +8,8 @@ from ...framework.compat.qt_compat import (
 )
 from ...framework.compat.maya_compat import cmds, maya_main_window
 from .naming_ops import (
-    search_replace, rename_hierarchy_chain, chain_base_from_selection,
-    undo_chunk)
+    search_replace, add_prefix_suffix, rename_hierarchy_chain,
+    chain_base_from_selection, undo_chunk)
 from ...framework.ui_state import setup_state
 
 
@@ -82,6 +82,29 @@ if QtWidgets:
             replace_layout.addWidget(replace_button, 2, 0, 1, 2)
             root.addWidget(replace_group)
 
+            affix_group = QtWidgets.QGroupBox('添加前缀和后缀')
+            affix_layout = QtWidgets.QGridLayout(affix_group)
+            affix_layout.setContentsMargins(8, 6, 8, 6)
+            affix_layout.addWidget(QtWidgets.QLabel('前缀'), 0, 0)
+            self.prefix_edit = QtWidgets.QLineEdit()
+            self.prefix_edit.setPlaceholderText('例如：ctrl_')
+            affix_layout.addWidget(self.prefix_edit, 0, 1)
+            affix_layout.addWidget(QtWidgets.QLabel('后缀'), 1, 0)
+            self.suffix_edit = QtWidgets.QLineEdit()
+            self.suffix_edit.setPlaceholderText('例如：_jnt')
+            affix_layout.addWidget(self.suffix_edit, 1, 1)
+            affix_hint = QtWidgets.QLabel(
+                '可以只填写一项，也可以同时填写；命名空间会保持不变。')
+            affix_hint.setObjectName('hintLabel')
+            affix_hint.setWordWrap(True)
+            affix_layout.addWidget(affix_hint, 2, 0, 1, 2)
+            affix_button = QtWidgets.QPushButton('应用前缀和后缀')
+            affix_button.setMinimumHeight(36)
+            affix_button.clicked.connect(self._add_prefix_suffix)
+            affix_layout.addWidget(affix_button, 3, 0, 1, 2)
+            affix_layout.setColumnStretch(1, 1)
+            root.addWidget(affix_group)
+
             chain_group = QtWidgets.QGroupBox('层级链顺序命名')
             chain_layout = QtWidgets.QGridLayout(chain_group)
             chain_layout.setContentsMargins(8, 6, 8, 6)
@@ -142,6 +165,21 @@ if QtWidgets:
                         start_index=self.start_spin.value(),
                         include_children=self.hierarchy_check.isChecked())
                 self._set_status('完成：按父子顺序重命名 %d 个层级节点' % len(renamed))
+            except Exception as exc:
+                self._set_status('失败：' + str(exc), error=True)
+                if cmds:
+                    cmds.warning(str(exc))
+
+        def _add_prefix_suffix(self):
+            try:
+                prefix = self.prefix_edit.text().strip()
+                suffix = self.suffix_edit.text().strip()
+                with undo_chunk('YiDao Naming Add Prefix Suffix'):
+                    renamed = add_prefix_suffix(
+                        prefix=prefix,
+                        suffix=suffix,
+                        hierarchy=self.hierarchy_check.isChecked())
+                self._set_status('完成：添加前缀/后缀并重命名 %d 个对象' % len(renamed))
             except Exception as exc:
                 self._set_status('失败：' + str(exc), error=True)
                 if cmds:

@@ -43,8 +43,8 @@ if QtWidgets:
             layout.setContentsMargins(10, 10, 10, 10)
             layout.setSpacing(8)
             intro = QtWidgets.QLabel(
-                '管理当前选择的骨骼或控制器的 Transform 输入连接。\n'
-                '支持约束、Set Driven Key 和普通属性直接连接，并重建原约束 Offset。')
+                '管理当前选择的骨骼或控制器的输入连接。\n'
+                '处理 Transform，并自动筛选通道盒中实际有连接的属性。')
             intro.setWordWrap(True)
             layout.addWidget(intro)
 
@@ -52,9 +52,9 @@ if QtWidgets:
             scope_layout = QtWidgets.QVBoxLayout(scope_group)
             scope_layout.setContentsMargins(8, 6, 8, 6)
             scope_layout.addWidget(QtWidgets.QLabel(
-                'Translate / Rotate / Scale（包含 XYZ 子属性）'))
+                'Translate / Rotate / Scale（包含 XYZ 子属性）以及通道盒属性'))
             hint = QtWidgets.QLabel(
-                '断开时记录约束目标、权重并删除约束节点；重连时按原类型重建并开启 Maintain Offset。')
+                '通道盒属性会自动筛选，只有存在输入连接的属性才会被处理。断开时记录约束目标、权重并删除约束节点；重连时按原类型重建并开启 Maintain Offset。')
             hint.setObjectName('hintLabel')
             hint.setWordWrap(True)
             scope_layout.addWidget(hint)
