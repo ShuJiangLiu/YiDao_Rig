@@ -172,7 +172,22 @@ def _new_curve(data, name):
         for shape in _shape_nodes(extra):
             cmds.parent(shape, result, shape=True, relative=True)
         cmds.delete(extra)
+    _rename_curve_shapes(result)
     return result
+
+
+def _rename_curve_shapes(transform):
+    """Give curve shapes deterministic names derived from their transform."""
+    short_name = str(transform).split('|')[-1]
+    base_name = short_name.rsplit(':', 1)[-1]
+    shapes = [shape for shape in _shape_nodes(transform)
+              if cmds.nodeType(shape) == 'nurbsCurve']
+    for index, shape in enumerate(shapes):
+        desired = '%sShape' % base_name
+        if index:
+            desired += str(index)
+        if shape.rsplit('|', 1)[-1] != desired:
+            cmds.rename(shape, desired)
 
 
 def create_controller(name='ctrl', shape='circle', size=1.0, color=13,
@@ -188,6 +203,7 @@ def create_controller(name='ctrl', shape='circle', size=1.0, color=13,
     cmds.scale(float(size), float(size), float(size), ctrl)
     # Controllers are created in world-axis orientation by default.
     cmds.makeIdentity(ctrl, apply=True, translate=True, rotate=True, scale=True)
+    _rename_curve_shapes(ctrl)
     if align and target:
         cmds.matchTransform(ctrl, target, position=True, rotation=True)
     _set_color(_shape_nodes(ctrl), color)
@@ -261,6 +277,7 @@ def replace_shape(targets=None, shape='circle', append=False):
             for old_shape in old_shapes:
                 if cmds.objExists(old_shape):
                     cmds.delete(old_shape)
+            _rename_curve_shapes(target)
             final_shapes = [item for item in _shape_nodes(target)
                             if cmds.nodeType(item) == 'nurbsCurve']
             for index, item in enumerate(final_shapes):
@@ -308,6 +325,7 @@ def replace_shape_from_reference(selection=None):
             for old_shape in old_shapes:
                 if cmds.objExists(old_shape):
                     cmds.delete(old_shape)
+            _rename_curve_shapes(target)
             final_shapes = [item for item in _shape_nodes(target)
                             if cmds.nodeType(item) == 'nurbsCurve']
             for index, item in enumerate(final_shapes):
@@ -416,6 +434,7 @@ def mirror_shape_to_counterpart(axis='X', targets=None):
         for old_shape in old_shapes:
             if cmds.objExists(old_shape):
                 cmds.delete(old_shape)
+        _rename_curve_shapes(destination)
         final_shapes = [item for item in _shape_nodes(destination)
                         if cmds.nodeType(item) == 'nurbsCurve']
         for index, item in enumerate(final_shapes):
