@@ -35,6 +35,7 @@ if QtWidgets:
             self.setMinimumSize(520, 680)
             self.setSizeGripEnabled(True)
             self.custom = load_custom_shapes()
+            self._toolbox_shape_selected = False
             self._build_ui()
             self._refresh_shapes()
             self._save_ui_state = setup_state(self, 'controller_tool')
@@ -97,6 +98,7 @@ if QtWidgets:
             shape_group_layout = QtWidgets.QVBoxLayout(shape_group)
             self.shape_list = QtWidgets.QListWidget()
             self.shape_list.itemDoubleClicked.connect(self._create_from_item)
+            self.shape_list.itemClicked.connect(self._mark_toolbox_shape_selected)
             self.shape_list.setViewMode(QT_LIST_ICON_MODE)
             self.shape_list.setFlow(QT_LIST_LEFT_TO_RIGHT)
             self.shape_list.setWrapping(True)
@@ -111,14 +113,12 @@ if QtWidgets:
             root.addWidget(shape_group)
             edit_row = QtWidgets.QHBoxLayout()
             edit_row.setSpacing(6)
-            replace_btn = QtWidgets.QPushButton('使用工具箱形状替换所选控制器')
-            replace_btn.setToolTip('将工具箱当前选中的形状应用到 Maya 中所有选中的控制器。')
+            replace_btn = QtWidgets.QPushButton('替换形状')
+            replace_btn.setToolTip(
+                '点击工具箱形状后：使用该形状替换所有场景选择；\n'
+                '未点击工具箱形状且选择多个场景控制器时：第一个作为参考。')
             replace_btn.clicked.connect(self._replace)
-            reference_btn = QtWidgets.QPushButton('使用场景参考替换')
-            reference_btn.setToolTip('第一个场景控制器作为形状参考，后续选中的控制器接收该形状。')
-            reference_btn.clicked.connect(self._replace_from_reference)
             edit_row.addWidget(replace_btn)
-            edit_row.addWidget(reference_btn)
             root.addLayout(edit_row)
             axis_group = QtWidgets.QGroupBox('形状操作')
             axis_row = QtWidgets.QHBoxLayout(axis_group)
@@ -186,19 +186,26 @@ if QtWidgets:
 
         def _create_from_item(self, item):
             self._run(lambda: create_controller(name=self.name_edit.text() or 'ctrl', shape=item.data(QT_USER_ROLE), size=1.0, color=self.selected_color_index), '创建控制器')
+            self._toolbox_shape_selected = False
 
         def _replace(self):
             shape = self._selected_shape()
             selection = cmds.ls(selection=True, type='transform') or []
-            self._run(
-                lambda: replace_shape(shape=shape, targets=selection),
-                '使用工具箱形状替换选中控制器')
+            if self._toolbox_shape_selected or len(selection) < 2:
+                self._run(
+                    lambda: replace_shape(shape=shape, targets=selection),
+                    '使用工具箱形状替换选中控制器')
+            else:
+                ordered_selection = cmds.ls(
+                    orderedSelection=True, type='transform') or []
+                self._run(
+                    lambda: replace_shape_from_reference(
+                        selection=ordered_selection),
+                    '使用场景参考替换控制器形状')
+            self._toolbox_shape_selected = False
 
-        def _replace_from_reference(self):
-            selection = cmds.ls(orderedSelection=True, type='transform') or []
-            self._run(
-                lambda: replace_shape_from_reference(selection=selection),
-                '使用场景参考替换控制器形状')
+        def _mark_toolbox_shape_selected(self, item):
+            self._toolbox_shape_selected = True
         def _mirror(self): self._run(lambda: mirror_shape_to_counterpart(self.axis_combo.currentText()), '镜像到左右对应控制器')
         def _flip(self): self._run(lambda: flip_shape(self.axis_combo.currentText(), degrees=90.0), '90度翻转控制器形状')
         def _select_color_button(self):
