@@ -87,6 +87,10 @@ if QtWidgets:
                     message = (
                         '完成：已清理 %d 个无用节点并合并 %d 个 Bind Pose，当前保留 %d 个。' %
                         (unused_count, merged_count, remaining_count))
+                if result.get('renamed_bind_pose'):
+                    message += ' 剩余 Bind Pose 已重命名为 bindPose1。'
+                if result.get('rename_warning'):
+                    message += ' Bind Pose 重命名失败：%s' % result['rename_warning']
                 if result['unreadable']:
                     message += ' 有 %d 个节点数据无法读取，已保留。' % len(result['unreadable'])
                 if result['not_at_pose']:

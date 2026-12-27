@@ -256,16 +256,36 @@ def merge_identical_bind_poses():
     }
 
 
+def _rename_single_remaining_bind_pose(poses):
+    """Rename the only remaining bind pose to Maya's conventional name."""
+    if len(poses) != 1:
+        return None, None
+    pose = poses[0]
+    if pose.rsplit('|', 1)[-1] == 'bindPose1':
+        return None, None
+    try:
+        renamed = cmds.rename(pose, 'bindPose1')
+    except Exception as exc:
+        return None, str(exc)
+    return renamed, None
+
+
 def cleanup_and_merge_bind_poses():
     """Remove unused poses, then merge identical active poses."""
     cleanup = cleanup_unused_bind_poses()
     merged = merge_identical_bind_poses()
+    remaining = list_bind_poses()
+    renamed, rename_warning = _rename_single_remaining_bind_pose(remaining)
+    if renamed:
+        remaining = list_bind_poses()
     return {
         'removed_unused': cleanup['removed'],
         'removed_duplicates': merged['removed'],
         'unreadable': merged['unreadable'],
         'not_at_pose': merged['not_at_pose'],
-        'remaining': merged['remaining'],
+        'remaining': remaining,
+        'renamed_bind_pose': renamed,
+        'rename_warning': rename_warning,
     }
 
 
